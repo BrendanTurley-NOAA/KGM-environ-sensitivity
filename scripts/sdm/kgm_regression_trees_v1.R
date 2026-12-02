@@ -24,8 +24,15 @@ kmk_neg <- subset(kmk_neg, lon<=(-88))
 
 kmack_data <- rbind(kmk_pos, kmk_neg) |> 
   # select(lon, lat, year, season, catch_kg, effort_hrs, sst, chl_a, depth_m)
-  select(lon, lat, year, month, catch_kg = select_bgs, effort_hrs = hrs_fish,
-    sst = tempsurf, chl_a = chlorsurf, depth_m = depth) |>
+  select(lon, lat, year, month, 
+    catch_kg = select_bgs, effort_hrs = hrs_fish,
+    wspd = wind_spd, hour = hour,
+    sst = tempsurf, bot = tempmax, 
+    sss = salsurf, bos = salmax,
+    soxy = oxysurf, boxy = oxymax,
+    sturb = turbsurf, bturb = turbmax, 
+    schl = chlorsurf, bchl = chlormax,
+    depth_m = depth) |>
   type.convert(as.is = TRUE)
 
 ### convert months to season
@@ -44,7 +51,8 @@ kmack_df <- kmack_data |>
   mutate(
     present   = ifelse(catch_kg > 0, 1, 0),
     log_depth = log(depth_m),
-    log_chl   = log(chl_a + 0.01),
+    log_schl   = log(schl + 0.01),
+    log_bchl   = log(bchl + 0.01),
     # Convert season to numeric/dummy encoding for xgboost
     season_n  = as.numeric(factor(season))
   )
@@ -76,7 +84,13 @@ cv_plot(cv = sb, x = kmack_sf)
 # 3. RUN SPATIAL CROSS-VALIDATION WITH XGBOOST
 # ==============================================================================
 # Select environmental predictors (DO NOT include lat/lon or X/Y!)
-predictors <- c("sst", "log_depth", "log_chl", "season_n")
+predictors <- c("wspd", "hour",
+  "sst", "bot",
+  "sss", "bos",
+  "soxy", "boxy",
+  "sturb", "bturb",
+  "log_schl", "log_bchl",
+  "log_depth", "season_n")
 X_mat <- as.matrix(kmack_df[, predictors])
 y_vec <- kmack_df$present
 
@@ -165,8 +179,18 @@ gulf_grid <- expand.grid(
 ) |>
   mutate(
     sst = median(kmack_df$sst, na.rm = TRUE),
+    wspd = median(kmack_df$wspd, na.rm = TRUE),
+    hour = median(kmack_df$hour, na.rm = TRUE),
+    bot = median(kmack_df$bot, na.rm = TRUE),
+    sss = median(kmack_df$sss, na.rm = TRUE),
+    bos = median(kmack_df$bos, na.rm = TRUE),
+    soxy = median(kmack_df$soxy, na.rm = TRUE),
+    boxy = median(kmack_df$boxy, na.rm = TRUE),
+    sturb = median(kmack_df$sturb, na.rm = TRUE),
+    bturb = median(kmack_df$bturb, na.rm = TRUE),
     log_depth = median(kmack_df$log_depth, na.rm = TRUE),
-    log_chl = median(kmack_df$log_chl, na.rm = TRUE),
+    log_schl = median(kmack_df$log_schl, na.rm = TRUE),
+    log_bchl = median(kmack_df$log_bchl, na.rm = TRUE),
     season = factor("summer", levels = season_levels)
   )
 
@@ -249,8 +273,18 @@ imp_df <- xgb.importance(feature_names = predictors, model = final_xgb) |>
     Feature = recode(
       Feature,
       "sst"       = "Sea Surface Temp (°C)",
+      "wspd"      = "Wind Speed (m/s)",
+      "hour"      = "Hour of Day",
+      "bot"       = "Bottom Temp (°C)",
+      "sss"       = "Surface Salinity (PSU)",
+      "bos"       = "Bottom Salinity (PSU)",
+      "soxy"      = "Surface Oxygen (mg/L)",
+      "boxy"      = "Bottom Oxygen (mg/L)",
+      "sturb"     = "Surface Turbidity (NTU)",
+      "bturb"     = "Bottom Turbidity (NTU)",
       "log_depth" = "Log Depth (m)",
-      "log_chl"   = "Log Chlorophyll-a",
+      "log_schl"  = "Log Surface Chlorophyll-a",
+      "log_bchl"  = "Log Bottom Chlorophyll-a",
       "season_n"  = "Season"
     )
   )
@@ -296,21 +330,42 @@ calc_pdp <- function(var_name, data_mat, model, grid_len = 50) {
 
 pdp_df <- bind_rows(
   calc_pdp("sst", X_mat, final_xgb),
+  calc_pdp("wspd", X_mat, final_xgb),
+  calc_pdp("hour", X_mat, final_xgb),
+  calc_pdp("bot", X_mat, final_xgb),
+  calc_pdp("sss", X_mat, final_xgb),
+  calc_pdp("bos", X_mat, final_xgb),
+  calc_pdp("soxy", X_mat, final_xgb),
+  calc_pdp("boxy", X_mat, final_xgb),
+  calc_pdp("sturb", X_mat, final_xgb),
+  calc_pdp("bturb", X_mat, final_xgb),
   calc_pdp("log_depth", X_mat, final_xgb),
-  calc_pdp("log_chl", X_mat, final_xgb)
+  calc_pdp("log_schl", X_mat, final_xgb),
+  calc_pdp("log_bchl", X_mat, final_xgb)
 ) |>
   # Back-transform log variables for intuitive axis labels
   mutate(
     x_plot = case_when(
       variable == "log_depth" ~ exp(x_val),
-      variable == "log_chl"   ~ pmax(exp(x_val) - 0.01, 0),
+      variable == "log_schl"  ~ pmax(exp(x_val) - 0.01, 0),
+      variable == "log_bchl"  ~ pmax(exp(x_val) - 0.01, 0),
       TRUE                    ~ x_val
     ),
     label = recode(
       variable,
       "sst"       = "Sea Surface Temperature (°C)",
+      "wspd"      = "Wind Speed (m/s)",
+      "hour"      = "Hour of Day",
+      "bot"       = "Bottom Temp (°C)",
+      "sss"       = "Surface Salinity (PSU)",
+      "bos"       = "Bottom Salinity (PSU)",
+      "soxy"      = "Surface Oxygen (mg/L)",
+      "boxy"      = "Bottom Oxygen (mg/L)",
+      "sturb"     = "Surface Turbidity (NTU)",
+      "bturb"     = "Bottom Turbidity (NTU)",
       "log_depth" = "Bottom Depth (m)",
-      "log_chl"   = "Chlorophyll-a (mg/m³)"
+      "log_schl"  = "Surface Chlorophyll-a (mg/m³)",
+      "log_bchl"  = "Bottom Chlorophyll-a (mg/m³)"
     )
   )
 
