@@ -224,8 +224,8 @@ outlier_rm <- function(x, col = c('depth', 'WIND_SPD',
 kmk_pos <- all_merge |> 
   select(CNTEXP, SELECT_BGS, effort_km2, dist_fish, MIN_FISH, hrs_fish, lon, lat,
          TIME_MIL, TIME_EMIL, tz, START_DATE, start_utc, depth, TEMP_SSURF, TEMP_BOT,
-         WIND_SPD, TEMPSURF, TEMPMAX, SALSURF, SALMAX, CHLORSURF, CHLORMAX, OXYSURF,
-         OXYMAX, TURBSURF, TURBMAX)
+         WIND_SPD, TEMPSURF, TEMPMID, TEMPMAX, SALSURF, SALMID, SALMAX, CHLORSURF, 
+         CHLORMID, CHLORMAX, OXYSURF, OXYMID, OXYMAX, TURBSURF, TURBMID, TURBMAX)
 kmk_pos$cpue <- kmk_pos$SELECT_BGS / kmk_pos$effort_km2 #|> drop_units()
 kmk_pos$cpue2 <- kmk_pos$SELECT_BGS / kmk_pos$hrs_fish #|> drop_units()
 kmk_pos$lcpue2 <- log10(kmk_pos$SELECT_BGS / kmk_pos$hrs_fish) #|> drop_units()
@@ -241,7 +241,8 @@ kmk_pos$month <- month(kmk_pos$start_utc) |> as.factor()
 kmk_neg <- all0_merge |> 
   select(effort_km2, dist_fish, MIN_FISH, hrs_fish, lon, lat, TIME_MIL, TIME_EMIL,
          tz, START_DATE, start_utc, depth, TEMP_SSURF, TEMP_BOT, WIND_SPD, TEMPSURF,
-         TEMPMAX, SALSURF, SALMAX, CHLORSURF, CHLORMAX, OXYSURF, OXYMAX, TURBSURF, TURBMAX)
+         TEMPMID, TEMPMAX, SALSURF, SALMID, SALMAX, CHLORSURF, CHLORMID, CHLORMAX, 
+        OXYSURF, OXYMID, OXYMAX, TURBSURF,TURBMID, TURBMAX)
 kmk_neg$SELECT_BGS <- kmk_neg$CNTEXP <- 0
 kmk_neg$cpue <- kmk_neg$SELECT_BGS / kmk_neg$effort_km2 #|> drop_units()
 kmk_neg$cpue2 <- kmk_neg$SELECT_BGS / kmk_neg$hrs_fish #|> drop_units()
