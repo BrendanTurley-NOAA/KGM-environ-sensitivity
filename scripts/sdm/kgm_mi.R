@@ -499,7 +499,7 @@ po2_kpa <- convert_umol_kg_to_kPa(salinity_psu = kmk_pos$SALSURF, depth_m = 2, l
 
 setwd('c:/Users/brendan.turley/Documents/R_projects/metabolic_index_cmp')
 kgm_df_surf <- data.frame(po2 = po2_kpa, temperature_C = kmk_pos$TEMPSURF,
-  lat = kmk_pos$lat, lon = kmk_pos$lon, DO_mg_L = kmk_pos$OXYSURF, month = kmk_pos$month)
+  lat = kmk_pos$lat, lon = kmk_pos$lon, DO_mg_L = kmk_pos$OXYSURF, month = kmk_pos$month, year = kmk_pos$year)
 kgm_df_surf <- update_df(kgm_df_surf, taxa.name = 'Scomberomorus cavalla', w = 300, pcrit_type = "smr")
 
 # hist(kgm_df_surf$p_pcrit)
@@ -522,7 +522,7 @@ po2_kpa <- convert_umol_kg_to_kPa(salinity_psu = kmk_pos$SALMAX, depth_m = kmk_p
 
 setwd('c:/Users/brendan.turley/Documents/R_projects/metabolic_index_cmp')
 kgm_df_bot <- data.frame(po2 = po2_kpa, temperature_C = kmk_pos$TEMP_BOT, 
-  lat = kmk_pos$lat, lon = kmk_pos$lon, DO_mg_L = kmk_pos$OXYMAX, month = kmk_pos$month)
+  lat = kmk_pos$lat, lon = kmk_pos$lon, DO_mg_L = kmk_pos$OXYMAX, month = kmk_pos$month, year = kmk_pos$year)
 kgm_df_bot <- update_df(kgm_df_bot, taxa.name = 'Scomberomorus cavalla', w = 300, pcrit_type = "smr")
 
 # hist(kgm_df_bot$p_pcrit)
@@ -638,3 +638,50 @@ with(subset(kgm_df_surf, phi < 1),
 
 boxplot(phi ~ month, data = kgm_df_surf, main = "Surface Phi by Month", xlab = "Month", ylab = "Phi")
 boxplot(phi ~ month, data = kgm_df_bot, main = "Bottom Phi by Month", xlab = "Month", ylab = "Phi")
+
+boxplot(phi ~ year, data = kgm_df_surf, main = "Surface Phi by Year", xlab = "Year", ylab = "Phi")
+boxplot(phi ~ year, data = kgm_df_bot, main = "Bottom Phi by Year", xlab = "Year", ylab = "Phi")
+
+kgm_df_surf <- type.convert(kgm_df_surf, as.is = TRUE)
+kgm_df_bot <- type.convert(kgm_df_bot, as.is = TRUE)
+kgm_df_surf$decade <- cut(kgm_df_surf$year, breaks = seq(1980, 2030, 10), right = F)
+kgm_df_bot$decade <- cut(kgm_df_bot$year, breaks = seq(1980, 2030, 10), right = F)
+
+boxplot(phi ~ decade, data = kgm_df_surf, main = "Surface Phi by Decade", xlab = "Decade", ylab = "Phi")
+boxplot(phi ~ decade, data = kgm_df_bot, main = "Bottom Phi by Decade", xlab = "Decade", ylab = "Phi")
+
+
+### surface
+do_umol_kg <- convert_DO_mgL_to_umol_kg(DO_mg_L = kmk_neg$OXYSURF, temp_c = kmk_neg$TEMPSURF, 
+  sal_psu = kmk_neg$SALSURF, depth_m = 2, lat = kmk_neg$lat, lon = kmk_neg$lon)
+po2_kpa <- convert_umol_kg_to_kPa(salinity_psu = kmk_neg$SALSURF, depth_m = 2, longitude = kmk_neg$lon,
+  latitude = kmk_neg$lat, temp_c = kmk_neg$TEMPSURF, O2_umol_kg = do_umol_kg)
+
+setwd('c:/Users/brendan.turley/Documents/R_projects/metabolic_index_cmp')
+kgm_df_surf_n <- data.frame(po2 = po2_kpa, temperature_C = kmk_neg$TEMPSURF,
+  lat = kmk_neg$lat, lon = kmk_neg$lon, DO_mg_L = kmk_neg$OXYSURF, month = kmk_neg$month, year = kmk_neg$year)
+kgm_df_surf_n <- update_df(kgm_df_surf_n, taxa.name = 'Scomberomorus cavalla', w = 300, pcrit_type = "smr")
+kgm_df_surf_n <- type.convert(kgm_df_surf_n, as.is = TRUE)
+kgm_df_surf_n$decade <- cut(kgm_df_surf_n$year, breaks = seq(1980, 2030, 10), right = F)
+
+### bottom
+do_umol_kg <- convert_DO_mgL_to_umol_kg(DO_mg_L = kmk_neg$OXYMAX, temp_c = kmk_neg$TEMPMAX, 
+  sal_psu = kmk_neg$SALMAX, depth_m = 2, lat = kmk_neg$lat, lon = kmk_neg$lon)
+po2_kpa <- convert_umol_kg_to_kPa(salinity_psu = kmk_neg$SALMAX, depth_m = 2, longitude = kmk_neg$lon,
+  latitude = kmk_neg$lat, temp_c = kmk_neg$TEMPMAX, O2_umol_kg = do_umol_kg)
+
+setwd('c:/Users/brendan.turley/Documents/R_projects/metabolic_index_cmp')
+kgm_df_bot_n <- data.frame(po2 = po2_kpa, temperature_C = kmk_neg$TEMPMAX,
+  lat = kmk_neg$lat, lon = kmk_neg$lon, DO_mg_L = kmk_neg$OXYMAX, month = kmk_neg$month, year = kmk_neg$year)
+kgm_df_bot_n <- update_df(kgm_df_bot_n, taxa.name = 'Scomberomorus cavalla', w = 300, pcrit_type = "smr")
+kgm_df_bot_n <- type.convert(kgm_df_bot_n, as.is = TRUE)
+kgm_df_bot_n$decade <- cut(kgm_df_bot_n$year, breaks = seq(1980, 2030, 10), right = F)
+
+boxplot(phi ~ month, data = kgm_df_surf_n, main = "Surface Phi by Month", xlab = "Month", ylab = "Phi")
+boxplot(phi ~ month, data = kgm_df_bot_n, main = "Bottom Phi by Month", xlab = "Month", ylab = "Phi")
+
+boxplot(phi ~ year, data = kgm_df_surf_n, main = "Surface Phi by Year", xlab = "Year", ylab = "Phi")
+boxplot(phi ~ year, data = kgm_df_bot_n, main = "Bottom Phi by Year", xlab = "Year", ylab = "Phi")
+
+boxplot(phi ~ decade, data = kgm_df_surf_n, main = "Surface Phi by Decade", xlab = "Decade", ylab = "Phi")
+boxplot(phi ~ decade, data = kgm_df_bot_n, main = "Bottom Phi by Decade", xlab = "Decade", ylab = "Phi")
